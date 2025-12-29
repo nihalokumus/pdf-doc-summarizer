@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>PDF / DOCX Özetleyici</title>
+  <link rel="stylesheet" href="/static/style.css"/>
+</head>
+
+<body>
+  <div class="container">
+    <h1>📄 PDF / DOCX Özetleyici</h1>
+    <p class="subtitle">
+      Belgelerinizi hızlı ve kolay şekilde özetleyin. <br>
+      (%10 - %60 ile sınırlıdır.)
+    </p>
+
+    <form method="POST" enctype="multipart/form-data">
+      
+      <label>Dosya Seç (.pdf / .docx)</label>
+      <input type="file" name="file" required />
+
+      <label>Özet Oranı: <span id="ratioValue">{{ (ratio * 100) | int }}%</span></label>
+      <input
+        type="range"
+        name="ratio"
+        min="0.1"
+        max="0.6"
+        step="0.05"
+        value="{{ ratio }}"
+        oninput="ratioValue.innerText = Math.round(this.value * 100) + '%'"
+      >
+
+      <button type="submit">Özetle</button>
+    </form>
+
+    {% if preview %}
+      <h2>📘 Metin Önizleme</h2>
+      <div class="box preview">{{ preview }}</div>
+    {% endif %}
+
+    {% if summary %}
+      <h2>📝 Özet</h2>
+      <div class="box summary">{{ summary }}</div>
+
+      <hr>
+
+      <h2>✏️ Yapay Zekâ ile Cümle Düzenleme</h2>
+
+      <label>Beğenmediğiniz cümleyi giriniz</label>
+      <textarea
+        id="bad_sentence"
+        rows="4"
+        placeholder="Özetten düzenlenmesini istediğiniz cümleyi buraya yazın..."
+        style="width:100%; margin-bottom:10px;"
+      ></textarea>
+
+      <label>Düzenleme Stili</label>
+      <select id="rewrite_style" style="width:100%; margin-bottom:15px;">
+        <option value="sade">Daha sade</option>
+        <option value="akademik">Daha akademik</option>
+        <option value="kisa">Daha kısa</option>
+      </select>
+
+      <button type="button" onclick="rewriteSentence()">
+        🤖 Yapay Zekâ ile Düzenle
+      </button>
+
+      <div
+        id="ai_result"
+        class="box preview"
+        style="margin-top:15px; display:none;"
+      ></div>
+    {% endif %}
+  </div>
+
+  <script>
+    function rewriteSentence() {
+      const sentence = document.getElementById("bad_sentence").value;
+      const style = document.getElementById("rewrite_style").value;
+      const resultBox = document.getElementById("ai_result");
+
+      if (!sentence.trim()) {
+        alert("Lütfen bir cümle giriniz.");
+        return;
+      }
+
+      fetch("/rewrite", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          sentence: sentence,
+          style: style
+        })
+      })
+      .then(response => response.json())
+      .then(data => {
+        resultBox.style.display = "block";
+        resultBox.innerHTML =
+          "<strong>Düzenlenmiş Cümle:</strong><br>" + data.result;
+      });
+    }
+  </script>
+</body>
+</html>
